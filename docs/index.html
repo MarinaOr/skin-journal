@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skin Journal</title>
-<link rel="stylesheet" href="fonts/fonts.css">
 <meta name="claude:search" content="A personal skincare app for tracking morning and evening routines, logging weekly skin check-ins, and keeping a shelf of products with ingredient conflict warnings. It gives tips based on age, skin type, concerns, season and climate, and ranks cosmetic treatments such as peels, lasers and injectables by fit. Check-ins can hold progress photos with a before and after slider. Soft blush and plum palette with a habit-tracker grid, like a skincare diary or routine planner.">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* VOICE everyday and caring: calm, few hues, fine detail
    IDEA a dermatologist's skin diary: a routine card you tick off, a grid of days that fills into ribbons
@@ -17,6 +17,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
+[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:650;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
 h1{font-size:clamp(32px,5vw,46px)}
@@ -36,7 +37,8 @@ nav a[aria-current]{background:var(--bg);color:var(--plum)}
 nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 header .band{padding-bottom:0}
 .sample{background:var(--blush2);border-bottom:1px solid var(--line);font-size:14px;padding:8px max(5vw,16px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.sample button{min-height:36px}
+.sample button,.sample .btn{min-height:36px}
+.btn{display:inline-flex;align-items:center;text-decoration:none}
 main{padding-top:28px;padding-bottom:64px}
 .grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
@@ -151,6 +153,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
     <a href="#today">Today</a><a href="#progress">Progress</a><a href="#products">Products</a><a href="#tips">Tips</a><a href="#treatments">Treatments</a><a href="#profile">Profile</a>
   </nav>
 </div></div></header>
+<div class="sample" id="upd" hidden><span>A new version of the Skin Journal Android app is ready.</span><a class="btn" href="https://github.com/MarinaOr/skin-journal/raw/apk/SkinJournal.apk">Download update</a></div>
 <div class="sample" id="sample" hidden><span>You're looking at sample data so you can see the app working.</span><button id="fresh">Start my own journal</button></div>
 <main class="band"><div class="wrap" id="view"></div>
 <p class="note wrap" style="margin-inline:auto">Skin Journal gives general skincare information, not medical advice. See a board-certified dermatologist for persistent acne, changing moles, sudden rashes, or before any procedure. <span id="sync">Saved on this device.</span></p></main>
@@ -234,6 +237,8 @@ function normalize(o){const n=empty(),p=o.profile||{};n.sample=!!o.sample;
 const hot=window.claude?.hot?.data;
 S=(hot&&hot.v)?normalize(hot):(S&&S.v?normalize(S):normalize(seed()));
 const APP=window.SkinApp||null;
+const LATEST_APK=2;
+if(APP){let v=1;try{v=+APP.version()||1}catch(e){}$('#upd').hidden=v>=LATEST_APK}
 if(APP&&!S.rem){S.rem={am:'07:30',pm:'21:30',day:'0',ct:'10:00'}}
 if(APP)try{APP.setReminders(JSON.stringify(S.rem))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>S);

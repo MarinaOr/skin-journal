@@ -32,15 +32,15 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
-import androidx.webkit.WebViewAssetLoader;
 
 import java.io.File;
 
 /**
- * Hosts the Skin Journal web app from the APK's assets in a WebView.
- * The page is served from https://appassets.androidplatform.net so that
+ * Hosts the Skin Journal web app in a WebView.
+ * The page always lives at https://appassets.androidplatform.net so that
  * localStorage and IndexedDB (routine data and progress photos) persist
- * like on a normal website. The app needs no internet access.
+ * like on a normal website. Its files come from the published site when
+ * online (see SiteCache), so web updates reach the app without a reinstall.
  */
 public class MainActivity extends Activity {
     private static final String HOME = "https://appassets.androidplatform.net/assets/index.html";
@@ -53,6 +53,8 @@ public class MainActivity extends Activity {
     private Uri cameraUri;
     private Object backCallback; // OnBackInvokedCallback on API 33+
     private boolean backRegistered;
+    private long pausedAt;
+    private static final long RELOAD_AFTER_MS = 60 * 60 * 1000L;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -96,14 +98,16 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(true); // needed for photos picked from the gallery or camera
 
-        WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
-                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
-                .build();
+        SiteCache site = new SiteCache(this);
 
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
-                return loader.shouldInterceptRequest(req.getUrl());
+                Uri u = req.getUrl();
+                String path = u.getPath();
+                if (!"appassets.androidplatform.net".equals(u.getHost()) || path == null
+                        || !path.startsWith("/assets/")) return null;
+                return site.load(path.substring("/assets/".length()));
             }
 
             @Override
@@ -142,6 +146,19 @@ public class MainActivity extends Activity {
         }
         clearOldCameraFiles();
         Reminders.scheduleAll(this);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        pausedAt = System.currentTimeMillis();
+    }
+
+    /** After an hour in the background, reload so a newer published version is picked up. */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > RELOAD_AFTER_MS) web.reload();
     }
 
     @Override
@@ -284,6 +301,11 @@ public class MainActivity extends Activity {
             Reminders.save(MainActivity.this, json);
             Reminders.scheduleAll(MainActivity.this);
             if (Reminders.anyOn(MainActivity.this)) runOnUiThread(MainActivity.this::askNotifyOnce);
+        }
+
+        @JavascriptInterface
+        public int version() {
+            return BuildConfig.VERSION_CODE;
         }
 
         @JavascriptInterface
